@@ -126,6 +126,7 @@ public class TicketsController {
         BeanUtils.copyProperties(chatBO.getMessage(), message);
 
         messages.add(message);
+        chats.setMessage(messages);
 
         chatsRepository.save(chats);
 
