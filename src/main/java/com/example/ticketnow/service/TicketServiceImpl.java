@@ -15,7 +15,9 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class TicketServiceImpl implements TicketService {
@@ -32,7 +34,6 @@ public class TicketServiceImpl implements TicketService {
     }
 
     public List<Ticket> fetchAllTicketsUsingUserId(String userId) {
-        List<String> idOfUser;
         Query query;
         Query query2;
         Query query3;
@@ -40,8 +41,6 @@ public class TicketServiceImpl implements TicketService {
         List<Category> categories;
         query = new Query();
         query2 = new Query();
-        idOfUser = new ArrayList<String>(2);
-        idOfUser.add(userId);
         query.addCriteria(Criteria.where("IDof_createdBy").in(userId));
         // userid is username
         query3= new Query();
@@ -54,9 +53,18 @@ public class TicketServiceImpl implements TicketService {
         query2.addCriteria(Criteria.where("IDof_assignedTo").in(username));
         // IDof_assignedTo
         tickets = mongoTemplate.find(query, Ticket.class);
-        tickets.addAll(mongoTemplate.find(query2, Ticket.class));
+        List<Ticket> assignedTickets = mongoTemplate.find(query2, Ticket.class);
 
-        return tickets;
+        // Deduplicate tickets by ticketId while preserving order
+        Map<String, Ticket> ticketMap = new LinkedHashMap<>();
+        for (Ticket t : tickets) {
+            ticketMap.put(t.getTicketId(), t);
+        }
+        for (Ticket t : assignedTickets) {
+            ticketMap.putIfAbsent(t.getTicketId(), t);
+        }
+
+        return new ArrayList<>(ticketMap.values());
     }
 
     @Override
